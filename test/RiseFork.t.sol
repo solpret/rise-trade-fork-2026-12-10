@@ -128,17 +128,18 @@ contract RiseForkTest is Test {
         IAuth(AUTH).registerSenderSigner(sgnr, 1, 207, exp);
         assertEq(uint256(IAuth(AUTH).getSessionKeyStatus(a, sgnr)), 1, "bit207 must activate");
         assertTrue(IAuth(AUTH).isNonceUsed(a, 1, 207), "bit207 must be consumed");
-        // pakai ulang bit 207 -> NonceUsed
+        // pakai ulang bit 207 -> NonceUsed (dengan argumen lengkap; expectRevert
+        // bare-selector gagal karena error membawa argumen)
         vm.prank(a);
-        vm.expectRevert(bytes4(keccak256("NonceUsed(address,uint48,uint8)")));
+        vm.expectRevert(abi.encodeWithSelector(bytes4(keccak256("NonceUsed(address,uint48,uint8)")), a, uint48(1), uint8(207)));
         IAuth(AUTH).registerSenderSigner(vm.addr(0xBEEF), 1, 207, exp);
         // bit 208 -> InvalidNonceIndex
         vm.prank(a);
-        vm.expectRevert(bytes4(keccak256("InvalidNonceIndex(uint8)")));
+        vm.expectRevert(abi.encodeWithSelector(bytes4(keccak256("InvalidNonceIndex(uint8)")), uint8(208)));
         IAuth(AUTH).registerSenderSigner(vm.addr(0xBEEF), 1, 208, exp);
         // bit 255 -> InvalidNonceIndex
         vm.prank(a);
-        vm.expectRevert(bytes4(keccak256("InvalidNonceIndex(uint8)")));
+        vm.expectRevert(abi.encodeWithSelector(bytes4(keccak256("InvalidNonceIndex(uint8)")), uint8(255)));
         IAuth(AUTH).registerSenderSigner(vm.addr(0xBEEF), 1, 255, exp);
     }
 

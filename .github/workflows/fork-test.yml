@@ -26,6 +26,7 @@ jobs:
           FORK_BLOCK: ${{ env.FORK_BLOCK }}
         run: set -o pipefail; forge test -vvv --no-match-test 'test_HC13_fundingAfterStale' 2>&1 | tee forge.log
       - name: Run stale-feed test separately
+        if: always()
         env:
           RISE_RPC: https://rpc.risechain.com
           FORK_BLOCK: ${{ env.FORK_BLOCK }}
