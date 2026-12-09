@@ -24,12 +24,12 @@ jobs:
         env:
           RISE_RPC: https://rpc.risechain.com
           FORK_BLOCK: ${{ env.FORK_BLOCK }}
-        run: forge test -vvv --no-match-test 'test_HC13_fundingAfterStale' 2>&1 | tee forge.log
+        run: set -o pipefail; forge test -vvv --no-match-test 'test_HC13_fundingAfterStale' 2>&1 | tee forge.log
       - name: Run stale-feed test separately
         env:
           RISE_RPC: https://rpc.risechain.com
           FORK_BLOCK: ${{ env.FORK_BLOCK }}
-        run: forge test -vvv --match-test 'test_HC13_fundingAfterStale' 2>&1 | tee -a forge.log
+        run: set -o pipefail; forge test -vvv --match-test 'test_HC13_fundingAfterStale' 2>&1 | tee -a forge.log
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4

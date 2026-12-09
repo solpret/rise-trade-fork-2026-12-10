@@ -104,7 +104,7 @@ contract RiseForkTest is Test {
     }
 
     // ---------- D2: typehash on-chain vs string docs (log perbandingan, bukan assert keras) ----------
-    function test_D2_typehashes() public view {
+    function test_D2_typehashes() public {
         emit log_named_bytes32("D2: onchain REGISTER", IAuth(AUTH).REGISTER_SIGNER_TYPEHASH());
         emit log_named_bytes32("D2: computed REGISTER(S12)", REG_TH);
         emit log_named_bytes32("D2: onchain REVOKE", IAuth(AUTH).REVOKE_SIGNER_TYPEHASH());
@@ -235,7 +235,7 @@ contract RiseForkTest is Test {
     }
 
     // ---------- Bacaan live (log saja, bukan vonis) ----------
-    function test_reads_HC09_HC11_HC13_HC15() public view {
+    function test_reads_HC09_HC11_HC13_HC15() public {
         emit log_named_uint("HC11: getMaxBuilderFeeBpsCap", IFeeManager(FEE).getMaxBuilderFeeBpsCap());
         emit log_named_uint("HC11: getBuilderMaxFeeBps(0,0)", IFeeManager(FEE).getBuilderMaxFeeBps(0, 0));
         emit log_named_uint("HC11: getBuilderMaxFeeBps(1,0)", IFeeManager(FEE).getBuilderMaxFeeBps(1, 0));
