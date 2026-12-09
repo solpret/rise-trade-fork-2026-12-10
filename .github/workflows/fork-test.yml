@@ -1,0 +1,38 @@
+name: RISE Trade fork tests (worker E)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fork-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Pin fork block (latest minus 32)
+        id: pin
+        run: |
+          BLK_HEX=$(curl -s --max-time 30 -X POST https://rpc.risechain.com \
+            -H 'Content-Type: application/json' \
+            -d '{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"])')
+          echo "latest=$BLK_HEX"
+          BLK=$((BLK_HEX - 32))
+          echo "FORK_BLOCK=$BLK" >> "$GITHUB_ENV"
+          echo "pinned=$BLK"
+      - name: Run fork tests
+        env:
+          RISE_RPC: https://rpc.risechain.com
+          FORK_BLOCK: ${{ env.FORK_BLOCK }}
+        run: forge test -vvv --no-match-test 'test_HC13_fundingAfterStale' 2>&1 | tee forge.log
+      - name: Run stale-feed test separately
+        env:
+          RISE_RPC: https://rpc.risechain.com
+          FORK_BLOCK: ${{ env.FORK_BLOCK }}
+        run: forge test -vvv --match-test 'test_HC13_fundingAfterStale' 2>&1 | tee -a forge.log
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-log
+          path: forge.log
