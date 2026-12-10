@@ -287,11 +287,11 @@ contract RiseForkPhase2CTest is Test {
         vm.prank(attacker);
         (bool ok, bytes memory ret) = PERPS.call(cd);
         if (ok) {
-            emit log_named_bytes4("F214: CALL SUCCEEDS", sel);
+            emit log_named_bytes32("F214: CALL SUCCEEDS", bytes32(sel));
             emit log_named_uint("F214: returndata len", ret.length);
         } else {
             bytes4 first = ret.length >= 4 ? bytes4(ret) : bytes4(0);
-            emit log_named_bytes4("F214: revert selector", first);
+            emit log_named_bytes32("F214: revert selector", bytes32(first));
         }
     }
 
