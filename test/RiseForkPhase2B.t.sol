@@ -136,12 +136,12 @@ contract RiseForkPhase2BTest is Test {
         bytes32 slotVal = vm.load(PERPS, EIP1967_IMPL_SLOT);
         address liveImpl = address(uint160(uint256(slotVal)));
         emit log_named_address("F2-15: impl docs (worker-c-docs)", 0xcaf6aDEAC43c0Ef2eD512e596C63A3d5Ce5f7B7F);
-        emit log_named_address("F2-15: impl analysis.json (9 Des)", 0xe24d8970a1f9a440d8a9a651edfa66d10d6dcb59);
+        emit log_named_address("F2-15: impl analysis.json (9 Des)", 0xe24d8970A1F9a440D8A9a651EdFA66d10d6dcb59);
         emit log_named_address("F2-15: impl live (vm.load EIP1967 slot)", liveImpl);
         emit log_named_bytes32("F2-15: slot raw", slotVal);
         if (liveImpl == 0xcaf6aDEAC43c0Ef2eD512e596C63A3d5Ce5f7B7F) {
             emit log_string("F2-15: live == DOCS impl (0xcaf6aDEA...)");
-        } else if (liveImpl == 0xe24d8970a1f9a440d8a9a651edfa66d10d6dcb59) {
+        } else if (liveImpl == 0xe24d8970A1F9a440D8A9a651EdFA66d10d6dcb59) {
             emit log_string("F2-15: live == ANALYSIS impl (0xe24d8970...)");
         } else {
             emit log_string("F2-15: live == NEITHER docs nor analysis (impl ketiga / upgrade lain)");
