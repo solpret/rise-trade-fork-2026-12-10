@@ -19,10 +19,14 @@ interface IAuth4 {
     function enablePermission(address account, address signer, uint48 nonceAnchor, uint8 nonceBitmap, uint8 permission, bytes calldata signature) external;
 }
 
+struct TokenPermissions4 { address token; uint256 amount; }
+struct PermitTransferFrom4 { TokenPermissions4 permitted; uint256 nonce; uint256 deadline; }
+struct TransferDetails4 { address to; uint256 requestedAmount; }
+
 interface IPermit4 {
     function permitTransferFrom(
-        ((address, uint256), uint256, uint256) calldata permit,
-        (address, uint256) calldata transferDetails,
+        PermitTransferFrom4 calldata permit,
+        TransferDetails4 calldata transferDetails,
         address owner,
         bytes calldata signature
     ) external;
@@ -140,12 +144,12 @@ contract RiseForkPhase2DTest is Test {
         bytes memory sig = abi.encodePacked(r, s, v);
         address recipient = vm.addr(99);
         // KONTROL: permit CM di CM (harus OK bila struct benar)
-        try IPermit4(CM).permitTransferFrom(((USDC, amount), uint256(0), deadline), (recipient, amount), acct, sig) {
+        try IPermit4(CM).permitTransferFrom(PermitTransferFrom4(TokenPermissions4(USDC, amount), uint256(0), deadline), TransferDetails4(recipient, amount), acct, sig) {
             emit log_string("F201R-CONTROL: permitTransferFrom CM di CM OK (struct + domain CM benar)");
             emit log_named_uint("F201R: saldo recipient sesudah CM", IERC20min4(USDC).balanceOf(recipient));
             emit log_named_uint("F201R: CM.nonces(acct) sesudah", IPermit4(CM).nonces(acct));
             // UJI INTI: permit YANG SAMA di TM (nonce TM masih 0, hanya domain yang beda)
-            try IPermit4(TM).permitTransferFrom(((USDC, amount), uint256(0), deadline), (recipient, amount), acct, sig) {
+            try IPermit4(TM).permitTransferFrom(PermitTransferFrom4(TokenPermissions4(USDC, amount), uint256(0), deadline), TransferDetails4(recipient, amount), acct, sig) {
                 emit log_string("F201R: permit CM DITERIMA TM - REPLAY LINTAS KONTRAK TERBUKTI (H-F2-01 CONFIRM; ukur dana yang bisa digerakkan)");
                 emit log_named_uint("F201R: saldo recipient sesudah TM", IERC20min4(USDC).balanceOf(recipient));
             } catch (bytes memory r2) {
@@ -161,7 +165,7 @@ contract RiseForkPhase2DTest is Test {
         bytes32 digest2 = keccak256(abi.encodePacked("\x19\x01", cmSep, structHash2));
         (uint8 v2, bytes32 r4, bytes32 s2) = vm.sign(ACCT_PK, digest2);
         bytes memory sig2 = abi.encodePacked(r4, s2, v2);
-        try IPermit4(CM).permitTransferFrom(((USDC, 20_000e6), uint256(1), deadline), (recipient, 20_000e6), acct, sig2) {
+        try IPermit4(CM).permitTransferFrom(PermitTransferFrom4(TokenPermissions4(USDC, 20_000e6), uint256(1), deadline), TransferDetails4(recipient, 20_000e6), acct, sig2) {
             emit log_string("F201R-H06: permit 20.000e6 (saldo 10.000e6) SUCCEEDS - permit bisa memindah melebihi saldo dompet (H-F2-06 arah TERBUKTI; cek dari mana dananya)");
         } catch (bytes memory r5) {
             emit log_string("F201R-H06: permit 20.000e6 REVERTS - permit tidak bisa melebihi saldo (H-F2-06 GUGUR di lapis saldo)");
