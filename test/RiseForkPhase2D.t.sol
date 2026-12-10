@@ -160,16 +160,27 @@ contract RiseForkPhase2DTest is Test {
             emit log_string("F201R-CONTROL: permitTransferFrom CM di CM REVERTED - struct/typehash tebakan salah atau prasyarat lain; H-F2-01 tetap [U]");
             emit log_named_bytes("F201R-CONTROL: CM revert", r3);
         }
-        // probe H-F2-06: permit melebihi saldo (20.000e6 > 10.000e6)
-        bytes32 structHash2 = keccak256(abi.encode(CM_PERMIT_TH, keccak256(abi.encode(TOKEN_PERM_TH, USDC, 20_000e6)), uint256(1), deadline));
-        bytes32 digest2 = keccak256(abi.encodePacked("\x19\x01", cmSep, structHash2));
-        (uint8 v2, bytes32 r4, bytes32 s2) = vm.sign(ACCT_PK, digest2);
-        bytes memory sig2 = abi.encodePacked(r4, s2, v2);
-        try IPermit4(CM).permitTransferFrom(PermitTransferFrom4(TokenPermissions4(USDC, 20_000e6), uint256(1), deadline), TransferDetails4(recipient, 20_000e6), acct, sig2) {
-            emit log_string("F201R-H06: permit 20.000e6 (saldo 10.000e6) SUCCEEDS - permit bisa memindah melebihi saldo dompet (H-F2-06 arah TERBUKTI; cek dari mana dananya)");
-        } catch (bytes memory r5) {
-            emit log_string("F201R-H06: permit 20.000e6 REVERTS - permit tidak bisa melebihi saldo (H-F2-06 GUGUR di lapis saldo)");
-            emit log_named_bytes("F201R-H06: revert", r5);
+    }
+
+    // ---------- H-F2-06: permit melebihi saldo dompet ----------
+    function test_F206_overBalance() public {
+        bytes32 cmSep = IPermit4(CM).DOMAIN_SEPARATOR();
+        uint256 deadline = block.timestamp + 3600;
+        address recipient = vm.addr(99);
+        deal(USDC, acct, 10_000e6);
+        vm.prank(acct);
+        IERC20min4(USDC).approve(CM, 10_000e6);
+        uint256 nonce = IPermit4(CM).nonces(acct);
+        bytes32 sh = keccak256(abi.encode(CM_PERMIT_TH, keccak256(abi.encode(TOKEN_PERM_TH, USDC, 20_000e6)), nonce, deadline));
+        bytes32 dg = keccak256(abi.encodePacked("\x19\x01", cmSep, sh));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(ACCT_PK, dg);
+        bytes memory sig = abi.encodePacked(r, s, v);
+        try IPermit4(CM).permitTransferFrom(PermitTransferFrom4(TokenPermissions4(USDC, 20_000e6), nonce, deadline), TransferDetails4(recipient, 20_000e6), acct, sig) {
+            emit log_string("F206: permit 20.000e6 (saldo 10.000e6) SUCCEEDS - permit bisa memindah melebihi saldo dompet (H-F2-06 arah TERBUKTI; cek dari mana dananya)");
+            emit log_named_uint("F206: saldo recipient", IERC20min4(USDC).balanceOf(recipient));
+        } catch (bytes memory r2) {
+            emit log_string("F206: permit 20.000e6 REVERTS - permit tidak bisa melebihi saldo (H-F2-06 GUGUR di lapis saldo)");
+            emit log_named_bytes("F206: revert", r2);
         }
     }
 
