@@ -70,6 +70,11 @@ struct PlaceOrderParams3 {
     uint16 builderId;
 }
 
+struct CrossCtx { address a; address b; uint32 c; uint256 d; }
+struct IsoCtx { address a; address b; uint32 c; uint16 d; uint256 e; }
+struct AdlStep { uint32 a; uint16 b; uint32 c; uint128 d; uint8 e; }
+struct RiskMeta { uint8 a; uint8 b; uint256 c; uint8 d; }
+
 contract MockERC1271 {
     function isValidSignature(bytes32, bytes memory) external pure returns (bytes4) {
         return 0x1626ba7e;
@@ -283,7 +288,7 @@ contract RiseForkPhase2CTest is Test {
     // ---------- H-F2-14 lanjutan: panggil langsung entry risk-resolution sebagai EOA acak ----------
     function _probe(bytes4 sel, bytes memory args) internal {
         bytes memory cd = abi.encodePacked(sel, args);
-        address attacker = address(0xA77AcE0000000000000000000000000000000001);
+        address attacker = address(0xA77ace0000000000000000000000000000000001);
         vm.prank(attacker);
         (bool ok, bytes memory ret) = PERPS.call(cd);
         if (ok) {
@@ -298,11 +303,11 @@ contract RiseForkPhase2CTest is Test {
     function test_F214_directCalls() public {
         emit log_string("F214: probe 11 entry risk-resolution sebagai EOA acak (arg nol)");
         // executeCrossRiskResolution((address,address,uint32,uint256),bytes,(uint8,uint8,uint256,uint8))
-        _probe(bytes4(0x2a6945bc), abi.encode((address(0), address(0), uint32(0), uint256(0)), bytes(""), (uint8(0), uint8(0), uint256(0), uint8(0))));
+        _probe(bytes4(0x2a6945bc), abi.encode(CrossCtx(address(0), address(0), 0, 0), bytes(""), RiskMeta(0, 0, 0, 0)));
         // executeIsolatedRiskResolution((address,address,uint32,uint16,uint256),bytes,(uint8,uint8,uint256,uint8))
-        _probe(bytes4(0x9a9442c8), abi.encode((address(0), address(0), uint32(0), uint16(0), uint256(0)), bytes(""), (uint8(0), uint8(0), uint256(0), uint8(0))));
+        _probe(bytes4(0x9a9442c8), abi.encode(IsoCtx(address(0), address(0), 0, 0, 0), bytes(""), RiskMeta(0, 0, 0, 0)));
         // executeRiskResolutionADLStep((uint32,uint16,uint32,uint128,uint8),uint256)
-        _probe(bytes4(0x987649f3), abi.encode((uint32(0), uint16(0), uint32(0), uint128(0), uint8(0)), uint256(0)));
+        _probe(bytes4(0x987649f3), abi.encode(AdlStep(0, 0, 0, 0, 0), uint256(0)));
         // executeCrossRiskLiquidationStep(address,uint32,uint16,uint256,address,bool)
         _probe(bytes4(0xba2ecd0e), abi.encode(address(0), uint32(0), uint16(0), uint256(0), address(0), false));
         // executeIsolatedRiskLiquidationStep(address,uint32,uint16,uint256,address,bool)
@@ -407,7 +412,7 @@ contract RiseForkPhase2CTest is Test {
         }
         // UJI: selfBatchPlacement(order victim, victim, 15) sebagai EOA acak
         bytes memory cd = abi.encodeWithSelector(bytes4(0xe73b97fa), p, victim, uint16(15));
-        address attacker = address(0xA77AcE0000000000000000000000000000000001);
+        address attacker = address(0xA77ace0000000000000000000000000000000001);
         vm.prank(attacker);
         (bool ok, bytes memory ret) = PERPS.call(cd);
         emit log_string(ok ? "F222: selfBatchPlacement sebagai EOA acak SUCCEEDS - siapa pun bisa menempatkan order batch untuk akun lain (H-F2-22 MEKANISME TERBUKTI; ukur apakah dana korban bisa digerakkan)" : "F222: selfBatchPlacement sebagai EOA acak REVERTS - sender diperiksa (H-F2-22 GUGUR)");
@@ -424,7 +429,7 @@ contract RiseForkPhase2CTest is Test {
         if (okG && retG.length >= 32) {
             emit log_named_bytes32("F226: getRestingGaps word0", abi.decode(retG, (bytes32)));
         }
-        address attacker = address(0xA77AcE0000000000000000000000000000000001);
+        address attacker = address(0xA77ace0000000000000000000000000000000001);
         vm.prank(attacker);
         (bool ok, bytes memory ret) = PERPS.call(abi.encodeWithSelector(bytes4(0xd1c2ad97), account, uint16(15)));
         emit log_string(ok ? "F226: backfillRestingGaps sebagai EOA acak SUCCEEDS" : "F226: backfillRestingGaps sebagai EOA acak REVERTS");
@@ -444,7 +449,7 @@ contract RiseForkPhase2CTest is Test {
         uint48 anchor = 1;
         uint32 deadline = uint32(block.timestamp + 3600);
         bytes32 actionHash = keccak256("test-action-hash");
-        address randomSigner = address(0xA77AcE0000000000000000000000000000000001);
+        address randomSigner = address(0xA77ace0000000000000000000000000000000001);
         // varian A: (mock, randomSigner)
         vm.prank(ROUTER);
         (bool okA, bytes memory retA) = AUTH.call(
