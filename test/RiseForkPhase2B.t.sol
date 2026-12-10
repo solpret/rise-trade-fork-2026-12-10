@@ -299,20 +299,17 @@ contract RiseForkPhase2BTest is Test {
         if (!ok) emit log_named_bytes("F2-19: revertdata", ret);
     }
 
-    function test_HF219_forceCancel() public {
-        address victim = makeAddr("f219victim");
-        address attacker = makeAddr("f219attacker");
-        emit log_named_address("F2-19: victim", victim);
-        emit log_named_address("F2-19: attacker (EOA acak)", attacker);
+    // Place resting buy korban di m15; kembalikan (orderId hasil decode, placed).
+    function _f219_placeRestingBuy(address victim) internal returns (uint40 orderId, bool placed) {
         if (!_fundPerps(victim, 1_000_000e6)) {
             emit log_string("F2-19: funding korban gagal - uji [U]");
-            return;
+            return (0, false);
         }
         // Baca config m15 (offset raw terverifikasi run 4)
         (bool okCfg, bytes memory rawCfg) = PERPS.staticcall(abi.encodeWithSignature("getMarketConfig(uint16)", uint16(15)));
         if (!okCfg || rawCfg.length < 384) {
             emit log_string("F2-19: getMarketConfig gagal - uji [U]");
-            return;
+            return (0, false);
         }
         uint64 stepPrice = uint64(_word(rawCfg, 320));
         uint32 maxStep = uint32(_word(rawCfg, 224));
@@ -329,16 +326,19 @@ contract RiseForkPhase2BTest is Test {
         if (!okBuy) {
             emit log_named_bytes("F2-19: maker buy revert", retBuy);
             emit log_string("F2-19: tanpa order resting, uji force-cancel tidak informatif - [U]");
-            return;
+            return (0, false);
         }
         emit log_named_uint("F2-19: placeOrder return length", retBuy.length);
-        uint40 orderId = 0;
         if (retBuy.length >= 32) {
             orderId = uint40(_word(retBuy, 0));
             emit log_named_uint("F2-19: placeOrder return word0 (kandidat orderId)", _word(retBuy, 0));
             emit log_named_uint("F2-19: orderId kandidat (uint40 word0)", orderId);
         }
         if (retBuy.length >= 64) emit log_named_uint("F2-19: placeOrder return word1", _word(retBuy, 32));
+        return (orderId, true);
+    }
+
+    function _f219_probes(address victim, uint40 orderId, address attacker) internal {
         // Probe forceCancelOrder dengan orderId hasil decode + 0/1
         _f219_try(PERPS, abi.encodeWithSelector(bytes4(0xba385c10), victim, uint16(15), orderId), "forceCancelOrder(decodedId)", attacker);
         _f219_try(PERPS, abi.encodeWithSelector(bytes4(0xba385c10), victim, uint16(15), uint40(0)), "forceCancelOrder(0)", attacker);
@@ -352,6 +352,16 @@ contract RiseForkPhase2BTest is Test {
         // Probe forceCancelOrders(account) tanpa orderId
         _f219_try(PERPS, abi.encodeWithSelector(bytes4(0xbb08aff3), victim), "forceCancelOrders(account)", attacker);
         emit log_string("F2-19: selesai - bila semua revert dengan gate maka H-F2-19 GUGUR");
+    }
+
+    function test_HF219_forceCancel() public {
+        address victim = makeAddr("f219victim");
+        address attacker = makeAddr("f219attacker");
+        emit log_named_address("F2-19: victim", victim);
+        emit log_named_address("F2-19: attacker (EOA acak)", attacker);
+        (uint40 orderId, bool placed) = _f219_placeRestingBuy(victim);
+        if (!placed) return;
+        _f219_probes(victim, orderId, attacker);
     }
 
     // ---------- U-6: field-11 getMarketConfig(15) ----------
